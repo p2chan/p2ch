@@ -12,6 +12,7 @@ hr { clear: both; border: 0; border-top: 1px solid #bbb; }
 .theader { margin: 0 0 .5em; padding: 2px; background: #ddd; border: 1px solid #ccc; border-radius: 5px; color: #26a; font-size: 1em; text-align: center; }
 
 #home { max-width: 50em; }
+.banner { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
 #boards { padding: 0; list-style: none; line-height: 1.5; }
 #gate { text-align: center; }
 
@@ -30,6 +31,7 @@ hr { clear: both; border: 0; border-top: 1px solid #bbb; }
 .sage { color: #666; }
 .reflink { color: inherit; font-size: .8em; font-weight: bold; text-decoration: none; }
 .ordinal { color: #792; font-size: .8em; font-weight: bold; }
+.get { background: linear-gradient(90deg, #d00, #c50, #870, #080, #06c, #70c); background-clip: text; color: transparent; }
 .filesize { color: #666; font-size: .8em; }
 .reply .filesize { margin-left: 20px; }
 .thumbnailmsg { color: #666; font-size: .6em; }

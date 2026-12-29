@@ -12,6 +12,8 @@ const CLOCK_SKEW = 10 * 60 * 1000;
 const RECONNECT_DELAY = 3000;
 const PARALLEL_LOADS = 6;
 const SLOW_LOAD = 3000;
+const GET = /^(\d)(\1+|0{2,})$/;
+const LUCKY_END = /(\d)\1{2,}$/;
 
 const replyMode = document.querySelector<HTMLElement>("#reply-mode")!;
 const back = document.querySelector<HTMLAnchorElement>("#back")!;
@@ -167,9 +169,11 @@ function renderPost(post: Post, threadNo: number, ordinal: number) {
   if (post.subject) meta.append(element("span", "title", post.subject), " ");
   if (post.sage) meta.append(element("span", "sage", "sage"), " ");
   meta.append(formatTime(post.time), " ");
-  const number = link(threadHash(threadNo), `№${post.no}`);
+  const luckyEnd = String(post.no).match(LUCKY_END)?.[0] || "";
+  const number = link(threadHash(threadNo), `№${String(post.no).slice(0, -luckyEnd.length || undefined)}`);
+  if (luckyEnd) number.append(element("span", "get", luckyEnd));
   number.className = "reflink";
-  const place = element("span", "ordinal", `#${ordinal}`);
+  const place = element("span", GET.test(String(ordinal)) ? "ordinal get" : "ordinal", `#${ordinal}`);
   place.title = "Номер по порядку в треде";
   meta.append(number, " ", place);
   if (currentRoute().threadNo) {
