@@ -12,7 +12,15 @@ hr { clear: both; border: 0; border-top: 1px solid #bbb; }
 .theader { margin: 0 0 .5em; padding: 2px; background: #ddd; border: 1px solid #ccc; border-radius: 5px; color: #26a; font-size: 1em; text-align: center; }
 
 #home { max-width: 50em; }
-.banner { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+.banner { position: relative; }
+.banner h1 { margin: 0; }
+.banner img { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+#retro { position: absolute; left: 6%; top: 75%; width: 15.2%; height: 15.5%; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+#retro:hover { background: #fff3; }
+#retro:active { background: #0003; }
+.flying { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.flying i { position: absolute; left: 0; top: 0; width: 88px; height: 88px; border-radius: 50%; background: url("./logo.webp") -16px -9px / 428px auto; }
+.flying i:nth-child(even) { background-position: -332px -6px; }
 #boards { padding: 0; list-style: none; line-height: 1.5; }
 #gate { text-align: center; }
 

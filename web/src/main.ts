@@ -3,6 +3,7 @@ import { BOARDS } from "./boards.ts";
 import { compressImages } from "./image.ts";
 import { Client, encodeDelta, threadScope } from "./proto.ts";
 import type { Board, Post } from "./proto.ts";
+import { toggleFlyingImages } from "./retro.ts";
 
 const PREVIEW_REPLIES = 5;
 const THREADS_PER_PAGE = 20;
@@ -18,6 +19,7 @@ const LUCKY_END = /(\d)\1{2,}$/;
 const replyMode = document.querySelector<HTMLElement>("#reply-mode")!;
 const back = document.querySelector<HTMLAnchorElement>("#back")!;
 const logo = document.querySelector<HTMLElement>(".logo")!;
+const header = document.querySelector<HTMLElement>("header")!;
 const home = document.querySelector<HTMLElement>("#home")!;
 const gate = document.querySelector<HTMLElement>("#gate")!;
 const form = document.querySelector<HTMLFormElement>("#form")!;
@@ -325,6 +327,7 @@ function renderHeader() {
   const isLocked = !!board.adult && !isAdult;
   logo.textContent = document.title = isHome ? "Пидвач" : `Пидвач — ${board.title}`;
   back.href = boardHash();
+  header.hidden = isHome;
   home.hidden = !isHome;
   gate.hidden = !isLocked;
   form.hidden = isLocked || isHome;
@@ -396,6 +399,8 @@ window.addEventListener("hashchange", () => {
   setStatus("Загружаю…");
   void refresh();
 });
+
+document.querySelector("#retro")!.addEventListener("click", () => toggleFlyingImages(home));
 
 document.querySelector("#adult")!.addEventListener("click", () => {
   isAdult = true;
