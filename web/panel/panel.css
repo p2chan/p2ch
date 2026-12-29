@@ -1,0 +1,5 @@
+#node.live { color: #cc1105; font-weight: bold; }
+#failed { color: #cc1105; }
+.new { color: #cc1105; font-weight: bold; }
+.actions { clear: both; padding: .5em; }
+.reply { min-width: min(400px, 100%); }

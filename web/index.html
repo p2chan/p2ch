@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Пидвач</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <nav class="adminbar" aria-label="Доски"></nav>
+    <header>
+      <h1 class="logo">Пидвач</h1>
+      <p class="slogan">No servers. No masters. Only anons.</p>
+    </header>
+    <hr />
+    <section id="home" hidden>
+      <p>Пидвач — это имиджборда, где можно общаться быстро и свободно, где любая точка зрения имеет право на жизнь. Здесь нет регистрации, и подписываться не нужно, хотя это не избавляет вас от необходимости вести себя по-человечески.</p>
+      <p>Центрального сервера тоже нет: доски и треды хранят и раздают компьютеры участников сети Freenet.</p>
+      <p>Все доски, кроме /b/реда, имеют свою тематику:</p>
+      <ul id="boards"></ul>
+      <p>Словом, всё, что относится к теме доски и не нарушает закон, здесь разрешено. Незаконное удаляется.</p>
+      <p><span class="quote">&gt;а это анонимно?</span><br />Имени и почты никто не спросит, но Freenet не скрывает ваш IP. Помните об этом.</p>
+      <p>No servers. No masters. Only anons.</p>
+    </section>
+    <div id="reply-mode" hidden>
+      [<a id="back" href="#/b" data-freenet-no-intercept="true">Назад</a>]
+      <h2 class="theader">Ответ</h2>
+    </div>
+    <section id="gate" hidden>
+      <h2 class="theader">Только для взрослых</h2>
+      <p>На этой доске могут быть материалы для взрослых. Заходите, только если вам есть 18 лет.</p>
+      <button id="adult" type="button">Мне есть 18, войти</button>
+      <p>[<a href="#/b" data-freenet-no-intercept="true">Уйти в /b/</a>]</p>
+    </section>
+    <form id="form" class="postarea" hidden>
+      <table>
+        <tbody>
+          <tr>
+            <td class="postblock"><label for="subject">Тема</label></td>
+            <td><input id="subject" name="subject" size="35" maxlength="100" autocomplete="off" /> <button id="submit">Отправить</button></td>
+          </tr>
+          <tr>
+            <td class="postblock"><label for="text">Комментарий</label></td>
+            <td><textarea id="text" name="text" cols="60" rows="6" maxlength="4000"></textarea></td>
+          </tr>
+          <tr>
+            <td class="postblock"><label for="images">Файл</label></td>
+            <td><input id="images" name="images" type="file" accept="image/*" multiple /></td>
+          </tr>
+          <tr id="sage-row" hidden>
+            <td class="postblock">Sage</td>
+            <td><label><input type="checkbox" name="sage" /> не поднимать тред</label></td>
+          </tr>
+          <tr>
+            <td class="postblock">Перейти к</td>
+            <td>
+              <label><input type="radio" name="goto" value="board" /> доске</label>
+              <label><input type="radio" name="goto" value="thread" checked /> треду</label>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2">
+              <ul class="rules">
+                <li>До 4 картинок на пост. Они будут сжаты до 200 килобайт на всех.</li>
+                <li>От GIF останется только первый кадр.</li>
+                <li>Регистрации нет, но Freenet не скрывает ваш IP.</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+    <p id="status" role="status">Подключаюсь к ноде Freenet…</p>
+    <hr />
+    <main id="posts"></main>
+    <nav id="pages" aria-label="Страницы"></nav>
+    <nav class="adminbar" aria-label="Доски"></nav>
+    <p class="footer">- p2ch + <a href="https://freenet.org/" target="_blank" rel="noopener">freenet</a> -</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

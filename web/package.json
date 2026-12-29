@@ -1,0 +1,20 @@
+{
+  "name": "p2ch-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "mod": "node --experimental-strip-types --no-warnings mod.ts"
+  },
+  "dependencies": {
+    "@freenetorg/freenet-stdlib": "^0.4.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

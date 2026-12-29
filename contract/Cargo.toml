@@ -1,0 +1,29 @@
+[package]
+name = "p2ch-contract"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["freenet-main-contract"]
+freenet-main-contract = []
+
+[dependencies]
+blake3 = { version = "=1.8.9", default-features = false }
+ed25519-dalek = { version = "=3.0.0", default-features = false }
+freenet-stdlib = { version = "=0.12.4", features = ["contract"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.blake3]
+opt-level = 3
+[profile.release.package.curve25519-dalek]
+opt-level = 3

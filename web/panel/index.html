@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Пидвач — Модерация</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/panel.css" />
+  </head>
+  <body>
+    <header>
+      <h1 class="logo">Пидвач — Модерация</h1>
+      <p id="node" class="slogan"></p>
+    </header>
+    <hr />
+    <p><button id="reload" type="button">Обновить ленту</button></p>
+    <p id="failed" hidden></p>
+    <p id="status" role="status"></p>
+    <main id="posts"></main>
+    <button id="more" type="button" hidden>Показать ещё</button>
+    <script type="module" src="/panel.js"></script>
+  </body>
+</html>
