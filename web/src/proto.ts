@@ -18,14 +18,15 @@ import { RelatedContractsT } from "@freenetorg/freenet-stdlib/client-request";
 import { ContractCodeT } from "@freenetorg/freenet-stdlib/common";
 import moderator from "./moderator.json" with { type: "json" };
 
-const MAX_TEXT_POSTS = 400;
-const MAX_IMAGE_POSTS = 100;
+export const MAX_TEXT_POSTS = 400;
+export const MAX_IMAGE_POSTS = 100;
 export const MAX_IMAGES = 4;
 export const MAX_IMAGE_BYTES = 200 * 1024;
 export const MAX_TEXT = 8000;
 export const MAX_SUBJECT = 200;
 const POW_BITS = 18;
 const MOD_HEADER = 80;
+const NO_LIKE = new Uint8Array(8);
 
 export interface Draft {
   subject: string;
@@ -38,6 +39,10 @@ export interface Post extends Draft {
   id: string;
   no: number;
   time: number;
+  rank: string;
+  power: number;
+  isLiked: boolean;
+  raw: Uint8Array;
 }
 
 export interface Moderation {
@@ -83,9 +88,17 @@ function splitChunks(bytes: Uint8Array) {
   return chunks;
 }
 
-function decodePost(paramsHash: Uint8Array, bytes: Uint8Array): Post {
+export function rankPower(rank: Uint8Array) {
+  return 2 ** (64 - POW_BITS) / Number(new DataView(rank.buffer, rank.byteOffset).getBigUint64(0));
+}
+
+function decodePost(paramsHash: Uint8Array, entry: Uint8Array): Post {
+  const like = entry.subarray(0, 8);
+  const bytes = entry.subarray(8);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   const id = blake3(concatBytes(paramsHash, blake3(bytes.subarray(8)), bytes.subarray(0, 8)));
+  const isLiked = like.some(Boolean);
+  const rank = isLiked ? blake3(concatBytes(id, like)) : id;
   const subjectEnd = 18 + bytes[17];
   const textEnd = subjectEnd + 2 + view.getUint16(subjectEnd, true);
   const decoder = new TextDecoder();
@@ -97,6 +110,10 @@ function decodePost(paramsHash: Uint8Array, bytes: Uint8Array): Post {
     subject: decoder.decode(bytes.subarray(18, subjectEnd)),
     text: decoder.decode(bytes.subarray(subjectEnd + 2, textEnd)),
     images: splitChunks(bytes.subarray(textEnd)),
+    rank: bytesToHex(rank),
+    power: rankPower(rank),
+    isLiked,
+    raw: bytes,
   };
 }
 
@@ -139,7 +156,7 @@ export async function minePost(scope: string, draft: Draft, current: Board) {
   const body = concatBytes(head, subject, textLength, text, ...draft.images.map(chunk));
 
   const hasImages = draft.images.length > 0;
-  const rivals = current.posts.filter((post) => post.images.length > 0 === hasImages).map((post) => post.id);
+  const rivals = current.posts.filter((post) => post.images.length > 0 === hasImages).map((post) => post.rank);
   const weakest = rivals.length < (hasImages ? MAX_IMAGE_POSTS : MAX_TEXT_POSTS) ? "" : rivals.sort().at(-1)!;
   const input = concatBytes(blake3(scopeParams(scope)), blake3(body), new Uint8Array(8));
   const view = new DataView(input.buffer);
@@ -148,7 +165,7 @@ export async function minePost(scope: string, draft: Draft, current: Board) {
     const hash = blake3(input);
     if (((hash[0] << 24) | (hash[1] << 16) | (hash[2] << 8) | hash[3]) >>> (32 - POW_BITS) === 0) {
       const id = bytesToHex(hash);
-      if (!weakest || id < weakest) return { id, bytes: concatBytes(input.subarray(64), body) };
+      if (!weakest || id < weakest) return { id, bytes: concatBytes(NO_LIKE, input.subarray(64), body) };
     }
     if (nonce % 4096 === 4095) await new Promise((resolve) => setTimeout(resolve));
   }
@@ -223,6 +240,13 @@ export class Client {
     const code = new ContractCodeT(Array.from(this.wasm), Array.from(this.codeHash));
     const contract = new WasmContractV1(code, Array.from(scopeParams(scope)), key);
     await this.api.put(new PutRequest(new ContractContainer(ContractType.WasmContractV1, contract), bytes, new RelatedContractsT()));
+  }
+
+  async like(scope: string, post: Post, like: Uint8Array) {
+    await this.send(scope, encodeDelta(new Uint8Array(), [concatBytes(like, post.raw)]), true);
+    const liked = (await this.load(scope))?.posts.find((item) => item.id === post.id);
+    if (!liked) throw new Error("Пост уже вытеснили или удалили");
+    return liked;
   }
 
   async post(scope: string, draft: Draft) {

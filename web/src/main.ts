@@ -1,9 +1,11 @@
 import wasmUrl from "./contract.wasm?inline";
 import { BOARDS } from "./boards.ts";
 import { compressImages } from "./image.ts";
-import { Client, encodeDelta, threadScope } from "./proto.ts";
+import { Client, encodeDelta, MAX_IMAGE_POSTS, MAX_TEXT_POSTS, threadScope } from "./proto.ts";
 import type { Board, Post } from "./proto.ts";
 import { toggleFlyingImages } from "./retro.ts";
+import { openSlot } from "./slot.ts";
+import type { Slot } from "./slot.ts";
 
 const PREVIEW_REPLIES = 5;
 const THREADS_PER_PAGE = 20;
@@ -13,6 +15,7 @@ const CLOCK_SKEW = 10 * 60 * 1000;
 const RECONNECT_DELAY = 3000;
 const PARALLEL_LOADS = 6;
 const SLOW_LOAD = 3000;
+const WEAK_POSTS = 5;
 const GET = /^(\d)(\1+|0{2,})$/;
 const LUCKY_END = /(\d)\1{3,}$/;
 
@@ -38,6 +41,7 @@ let visit = 0;
 let connected = false;
 let sending = false;
 let isAdult = false;
+let slot: Slot | null = null;
 
 function setStatus(message: string, isError = false) {
   status.textContent = message;
@@ -163,7 +167,33 @@ function renderFiles(post: Post) {
   return [info, " ", element("span", "thumbnailmsg", "Показана уменьшенная копия, оригинал по клику."), element("br"), thumbs];
 }
 
-function renderPost(post: Post, threadNo: number, ordinal: number) {
+function closeSlot() {
+  slot?.close();
+  slot = null;
+}
+
+function toggleSlot(post: Post, scope: string, node: HTMLElement) {
+  const isOpen = slot?.postId === post.id;
+  closeSlot();
+  if (isOpen) return;
+  slot = openSlot(post, async (like) => {
+    const liked = await client.like(scope, post, like);
+    void refresh();
+    return liked;
+  });
+  node.append(slot.node);
+}
+
+function findWeakPosts(posts: Post[]) {
+  const weakest = [false, true].flatMap((hasImages) => {
+    const rivals = posts.filter((post) => post.images.length > 0 === hasImages).sort((a, b) => (a.rank < b.rank ? -1 : 1));
+    return rivals.length < (hasImages ? MAX_IMAGE_POSTS : MAX_TEXT_POSTS) ? [] : rivals.slice(-WEAK_POSTS);
+  });
+  return new Set(weakest.map((post) => post.id));
+}
+
+function renderPost(post: Post, op: Post, ordinal: number, isWeak = false) {
+  const threadNo = op.no;
   const isOp = ordinal === 1;
   const node = element("article", isOp ? "post" : "post reply");
   node.id = `p${post.no}`;
@@ -178,7 +208,18 @@ function renderPost(post: Post, threadNo: number, ordinal: number) {
   const place = element("span", GET.test(String(ordinal)) ? "ordinal get" : "ordinal", `№${ordinal}`);
   place.title = "Номер по порядку в треде";
   meta.append(number, " ", place);
+  if (post.isLiked) {
+    const power = element("span", "power", `×${Math.round(post.power)}`);
+    power.title = "Во сколько раз больше работы вложено, чем в обычный пост";
+    meta.append(" ", power);
+  }
+  if (isWeak) meta.append(" ", element("span", "weak", "на вылет"));
   if (currentRoute().threadNo) {
+    const boardId = currentRoute().board.id;
+    const mine = element("button", "file-link", isOp ? "Домайнить тред" : "Домайнить");
+    mine.type = "button";
+    mine.addEventListener("click", () => toggleSlot(post, isOp ? boardId : threadScope(boardId, op.id), node));
+    meta.append(" [", mine, "]");
     number.addEventListener("click", (event) => {
       event.preventDefault();
       quotePost(post.no);
@@ -188,6 +229,10 @@ function renderPost(post: Post, threadNo: number, ordinal: number) {
   }
   const files = post.images.length ? renderFiles(post) : [];
   node.append(...(isOp ? [...files, meta] : [meta, ...files]), renderText(post.text));
+  if (slot?.postId === post.id) {
+    slot.update(post);
+    node.append(slot.node);
+  }
   return node;
 }
 
@@ -228,6 +273,7 @@ function renderPages(count: number, current: number) {
 }
 
 function renderBoard(board: Board) {
+  const weak = findWeakPosts(board.posts);
   const threads = [...board.posts].sort((a, b) => bumpTime(b) - bumpTime(a));
   const count = Math.ceil(threads.length / THREADS_PER_PAGE);
   const page = Math.min(currentRoute().page, Math.max(0, count - 1));
@@ -236,9 +282,9 @@ function renderBoard(board: Board) {
       const answers = replies.get(op.id) || [];
       const omitted = answers.slice(0, -PREVIEW_REPLIES);
       return [
-        renderPost(op, op.no, 1),
+        renderPost(op, op, 1, weak.has(op.id)),
         ...(omitted.length ? [renderOmitted(omitted)] : []),
-        ...answers.slice(-PREVIEW_REPLIES).map((post, index) => renderPost(post, op.no, omitted.length + index + 2)),
+        ...answers.slice(-PREVIEW_REPLIES).map((post, index) => renderPost(post, op, omitted.length + index + 2)),
         element("hr"),
       ];
     }),
@@ -246,8 +292,9 @@ function renderBoard(board: Board) {
   renderPages(count, page);
 }
 
-function renderThread(op: Post, answers: Post[]) {
-  list.replaceChildren(renderPost(op, op.no, 1), ...answers.map((post, index) => renderPost(post, op.no, index + 2)), element("hr"));
+function renderThread(board: Board, op: Post, answers: Post[]) {
+  const weak = findWeakPosts(answers);
+  list.replaceChildren(renderPost(op, op, 1, findWeakPosts(board.posts).has(op.id)), ...answers.map((post, index) => renderPost(post, op, index + 2, weak.has(post.id))), element("hr"));
 }
 
 async function showBoard(boardId: string, isCurrent: () => boolean) {
@@ -287,19 +334,19 @@ async function showThread(boardId: string, threadNo: number, isCurrent: () => bo
   const board = await client.load(boardId);
   const op = board?.posts.find((post) => post.no === threadNo);
   if (!isCurrent()) return;
-  if (!op) {
+  if (!board || !op) {
     list.replaceChildren();
     setStatus("Тред не найден: он удалён или ещё не дошёл до вашей ноды.", true);
     return;
   }
   const scope = threadScope(boardId, op.id);
   const thread = await client.load(scope).catch((error) => {
-    if (isCurrent()) renderThread(op, replies.get(op.id) || []);
+    if (isCurrent()) renderThread(board, op, replies.get(op.id) || []);
     throw error;
   });
   if (!isCurrent()) return;
   replies.set(op.id, thread?.posts || []);
-  renderThread(op, thread?.posts || []);
+  renderThread(board, op, thread?.posts || []);
   setStatus(thread?.posts.length ? "" : "Ответов пока нет.");
   if (thread) await client.subscribe(scope, () => void refresh());
 }
@@ -394,6 +441,7 @@ form.addEventListener("submit", async (event) => {
 
 window.addEventListener("hashchange", () => {
   window.parent.postMessage({ __freenet_shell__: true, type: "hash", hash: location.hash }, "*");
+  closeSlot();
   list.replaceChildren();
   pages.replaceChildren();
   setStatus("Загружаю…");

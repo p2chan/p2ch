@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ed25519_dalek::{Signature, VerifyingKey};
 use freenet_stdlib::prelude::*;
@@ -13,13 +13,20 @@ const MAX_SUBJECT: usize = 200;
 const MAX_REMOVED: usize = 4_096;
 const MOD_HEADER: usize = 64 + 8 + 8;
 const FLAGS_KNOWN: u8 = 1;
+const NO_LIKE: &[u8] = &[0; 8];
 
 type Id = [u8; 32];
 
 #[derive(Default)]
 struct Board<'a> {
     moderation: &'a [u8],
-    posts: BTreeMap<Id, &'a [u8]>,
+    posts: BTreeMap<Id, Entry<'a>>,
+}
+
+struct Entry<'a> {
+    rank: Id,
+    like: &'a [u8],
+    post: &'a [u8],
 }
 
 struct Fields<'a> {
@@ -56,6 +63,27 @@ fn post_id(params: &[u8], post: &[u8]) -> Option<Id> {
     hasher.update(blake3::hash(body).as_bytes());
     hasher.update(nonce);
     Some(*hasher.finalize().as_bytes())
+}
+
+fn like_rank(id: &Id, like: &[u8]) -> Id {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(id);
+    hasher.update(like);
+    *hasher.finalize().as_bytes()
+}
+
+fn read_entry<'a>(params: &[u8], chunk: &'a [u8]) -> Option<(Id, Entry<'a>)> {
+    let (like, post) = chunk.split_at_checked(8)?;
+    let id = post_id(params, post)?;
+    if !has_work(&id) || post_fields(post).is_none() {
+        return None;
+    }
+    let rank = like_rank(&id, like);
+    Some(if like != NO_LIKE && rank < id {
+        (id, Entry { rank, like, post })
+    } else {
+        (id, Entry { rank: id, like: NO_LIKE, post })
+    })
 }
 
 fn has_work(id: &Id) -> bool {
@@ -140,10 +168,10 @@ impl<'a> Board<'a> {
             self.moderation = moderation;
         }
         while !rest.is_empty() {
-            let post = take_chunk(&mut rest).ok_or_else(malformed)?;
-            if let Some(id) = post_id(params, post) {
-                if has_work(&id) && post_fields(post).is_some() {
-                    self.posts.insert(id, post);
+            let chunk = take_chunk(&mut rest).ok_or_else(malformed)?;
+            if let Some((id, entry)) = read_entry(params, chunk) {
+                if self.posts.get(&id).is_none_or(|known| entry.rank < known.rank) {
+                    self.posts.insert(id, entry);
                 }
             }
         }
@@ -163,7 +191,9 @@ impl<'a> Board<'a> {
             .chunks_exact(32)
             .collect();
         let (mut text_slots, mut image_slots) = (MAX_TEXT_POSTS, MAX_IMAGE_POSTS);
-        self.posts.retain(|id, post| {
+        let mut queue: Vec<(Id, Id)> = self.posts.iter().map(|(id, entry)| (entry.rank, *id)).collect();
+        queue.sort_unstable();
+        let mut keep = |id: &Id, post: &[u8]| {
             let Some(Fields { time, images }) = post_fields(post) else {
                 return false;
             };
@@ -179,14 +209,25 @@ impl<'a> Board<'a> {
             }
             *slots -= 1;
             true
-        });
+        };
+        let dropped: Vec<Id> = queue
+            .into_iter()
+            .map(|(_, id)| id)
+            .filter(|id| !keep(id, self.posts[id].post))
+            .collect();
+        for id in dropped {
+            self.posts.remove(&id);
+        }
     }
 
     fn encode(&self) -> Vec<u8> {
         let mut out = Vec::new();
-        for chunk in std::iter::once(&self.moderation).chain(self.posts.values()) {
-            out.extend_from_slice(&(chunk.len() as u32).to_le_bytes());
-            out.extend_from_slice(chunk);
+        out.extend_from_slice(&(self.moderation.len() as u32).to_le_bytes());
+        out.extend_from_slice(self.moderation);
+        for Entry { like, post, .. } in self.posts.values() {
+            out.extend_from_slice(&((like.len() + post.len()) as u32).to_le_bytes());
+            out.extend_from_slice(like);
+            out.extend_from_slice(post);
         }
         out
     }
@@ -250,8 +291,9 @@ impl ContractInterface for Contract {
         let mut board = Board::default();
         board.absorb(parameters.as_ref(), state.as_ref())?;
         let mut summary = summary_tag(board.moderation).to_vec();
-        for id in board.posts.keys() {
+        for (id, entry) in &board.posts {
             summary.extend_from_slice(&id[16..]);
+            summary.extend_from_slice(&entry.rank[..16]);
         }
         Ok(StateSummary::from(summary))
     }
@@ -265,8 +307,10 @@ impl ContractInterface for Contract {
         board.absorb(parameters.as_ref(), state.as_ref())?;
         let summary = summary.as_ref();
         let (tag, known) = summary.split_at_checked(24).unwrap_or_default();
-        let known: HashSet<&[u8]> = known.chunks_exact(16).collect();
-        board.posts.retain(|id, _| !known.contains(&id[16..]));
+        let known: HashMap<&[u8], &[u8]> = known.chunks_exact(32).map(|item| item.split_at(16)).collect();
+        board
+            .posts
+            .retain(|id, entry| known.get(&id[16..]).is_none_or(|rank| entry.rank[..16] < **rank));
         if tag == summary_tag(board.moderation) {
             board.moderation = &[];
         }
