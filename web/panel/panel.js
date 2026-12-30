@@ -42,7 +42,7 @@ async function run(message, action) {
 function removePost(post, everywhere) {
   const what = post.isOp ? "тред вместе с ответами" : "ответ";
   const extra = everywhere ? " и все копии его картинок на всех досках? Если с такой картинки начат другой тред, он тоже исчезнет." : "?";
-  if (!confirm(`Удалить ${what} №${post.no}${extra}\nОтменить будет нельзя.`)) return;
+  if (!confirm(`Удалить ${what} #${post.no}${extra}\nОтменить будет нельзя.`)) return;
   void run("Удаляю…", async () => {
     try {
       const { removed } = await call("/remove", { id: post.id, everywhere });
@@ -70,7 +70,7 @@ function renderPost(post) {
   if (post.subject) meta.append(element("span", "title", post.subject), " ");
   if (post.sage) meta.append(element("span", "sage", "sage"), " ");
   const date = new Date(post.time);
-  meta.append(Number.isNaN(date.getTime()) ? "дата неверна" : date.toLocaleString("ru"), ` №${post.no}`);
+  meta.append(Number.isNaN(date.getTime()) ? "дата неверна" : date.toLocaleString("ru"), ` #${post.no}`);
   card.append(meta);
   if (post.images) {
     const thumbs = element("div", "thumbs");
