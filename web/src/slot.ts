@@ -1,5 +1,6 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import LikeWorker from "./like-worker.ts?worker&inline";
+import { pickPhrase } from "./phrases.ts";
 import { rankPower } from "./proto.ts";
 import type { Post } from "./proto.ts";
 
@@ -12,7 +13,6 @@ const TIERS = [
   { from: 50, name: "редкий" },
   { from: 0, name: "обычный" },
 ];
-const FAILS = ["Процессор старался, честно", "Почти... хотя нет, не почти", "Дёрни ещё, я верю"];
 
 const TEMPLATE = `
   <div class="slot-machine">
@@ -35,6 +35,7 @@ const TEMPLATE = `
     </div>
   </div>
   <div><button class="slot-go file-link" type="button">Крутить</button> <button class="slot-shake file-link" type="button" hidden>Потрясти</button> <span class="slot-time"></span></div>
+  <div class="slot-say"></div>
   <div class="slot-result" aria-live="polite" aria-atomic="true"></div>`;
 
 export interface Slot {
@@ -99,6 +100,7 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
   const go = find<HTMLButtonElement>("go");
   const shake = find<HTMLButtonElement>("shake");
   const time = find("time");
+  const say = find("say");
   const result = find("result");
   const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -158,6 +160,7 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
     const tier = TIERS.find(({ from }) => power >= from)!;
     const isLegendary = tier === TIERS[0];
     celebrate(isLegendary);
+    say.textContent = pickPhrase(isLegendary ? "legendary" : "win");
     result.classList.toggle("get", isLegendary);
     result.textContent = `Выпал ${tier.name} хеш! Пост теперь ${formatPower(power)}`;
     go.textContent = "Крутить";
@@ -167,8 +170,8 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
     stop();
     showHash(best, best);
     if (bytesToHex(best) >= record.rank) {
-      const fail = FAILS[Math.floor(Math.random() * FAILS.length)];
-      showFail(`${fail}. Вышло ${formatPower(rankPower(best))}, рекорд ${formatPower(record.power)}`);
+      say.textContent = pickPhrase("fail");
+      showFail(`Вышло ${formatPower(rankPower(best))}, рекорд ${formatPower(record.power)}`);
       return;
     }
     isSending = true;
@@ -187,6 +190,7 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
   };
 
   const reset = () => {
+    say.textContent = "";
     result.textContent = "";
     result.classList.remove("get");
     machine.classList.remove("won");
@@ -199,6 +203,7 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
     if (worker) {
       stop();
       delete face.dataset.mood;
+      say.textContent = pickPhrase("stop");
       go.textContent = "Крутить";
       return;
     }
@@ -234,34 +239,11 @@ export function openSlot(post: Post, send: (like: Uint8Array) => Promise<Post>):
   });
   shake.addEventListener("click", () => {
     worker?.postMessage("shake");
+    say.textContent = pickPhrase("shake");
     if (isStill) return;
     const frames = [0, -9, 8, -7, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 3}deg)` }));
     machine.animate(frames, { duration: 400 });
   });
-
-  if (import.meta.env.DEV) {
-    const demo = document.createElement("div");
-    demo.className = "slot-time";
-    demo.append("Показать сразу: ");
-    const outcomes: [string, () => void][] = [
-      ["промах", () => showFail("Дёрни ещё, я верю. Вышло ×4")],
-      ["удачу", () => showWin(120)],
-      ["легендарный", () => showWin(4200)],
-    ];
-    for (const [name, show] of outcomes) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "file-link";
-      button.textContent = name;
-      button.addEventListener("click", () => {
-        if (worker || isSending) return;
-        reset();
-        show();
-      });
-      demo.append(button, " ");
-    }
-    node.append(demo);
-  }
 
   showRecord();
 

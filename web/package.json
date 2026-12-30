@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "mod": "node --experimental-strip-types --no-warnings mod.ts"
+    "mod": "node --experimental-strip-types --no-warnings mod.ts",
+    "migrate": "node --experimental-strip-types --no-warnings migrate.ts"
   },
   "dependencies": {
     "@freenetorg/freenet-stdlib": "^0.4.0",

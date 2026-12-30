@@ -26,7 +26,8 @@ export const MAX_TEXT = 8000;
 export const MAX_SUBJECT = 200;
 const POW_BITS = 18;
 const MOD_HEADER = 80;
-const NO_LIKE = new Uint8Array(8);
+export const NO_LIKE = new Uint8Array(8);
+const MIN_BANNED_TEXT = 30;
 
 export interface Draft {
   subject: string;
@@ -77,7 +78,7 @@ export function encodeDelta(moderation: Uint8Array, posts: Uint8Array[]) {
   return concatBytes(chunk(moderation), ...posts.map(chunk));
 }
 
-function splitChunks(bytes: Uint8Array) {
+export function splitChunks(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   const chunks: Uint8Array[] = [];
   for (let at = 0; at < bytes.length; ) {
@@ -139,7 +140,12 @@ export function encodeModeration(scope: string, moderation: Moderation, sign: (m
   view.setBigUint64(0, moderation.version, true);
   view.setBigUint64(8, moderation.cutoff, true);
   const body = concatBytes(head, ...moderation.removed.map(hexToBytes));
-  return concatBytes(sign(concatBytes(utf8ToBytes("p2ch:mod:"), blake3(scopeParams(scope)), body)), body);
+  return concatBytes(sign(concatBytes(utf8ToBytes("p2ch:mod2:"), blake3(scopeParams(scope)), body)), body);
+}
+
+export function banHashes(post: Post) {
+  const text = post.text.length < MIN_BANNED_TEXT ? [] : [utf8ToBytes(post.text)];
+  return [post.id, ...[...text, ...post.images].map((bytes) => bytesToHex(blake3(bytes)))];
 }
 
 export async function minePost(scope: string, draft: Draft, current: Board) {
@@ -177,9 +183,9 @@ export class Client {
   private listeners = new Map<string, () => void>();
   private wasm: Uint8Array;
 
-  constructor(wasm: Uint8Array) {
+  constructor(wasm: Uint8Array, codeHash: Uint8Array = blake3(wasm)) {
     this.wasm = wasm;
-    this.codeHash = blake3(wasm);
+    this.codeHash = codeHash;
   }
 
   connect(url: URL, onClose: () => void) {
@@ -209,15 +215,20 @@ export class Client {
     return new ContractKey(blake3(concatBytes(this.codeHash, scopeParams(scope))), this.codeHash);
   }
 
-  async load(scope: string): Promise<Board | null> {
+  async read(scope: string) {
     try {
       const { state } = await this.api.get(new GetRequest(this.key(scope), false));
-      return decodeBoard(scope, Uint8Array.from(state));
+      return Uint8Array.from(state);
     } catch (error) {
       if (/missing contract|contract not found/i.test(String(error))) return null;
       console.warn("[p2ch]", scope, error);
       throw new Error("Нода Freenet не ответила. Попробуйте ещё раз.");
     }
+  }
+
+  async load(scope: string): Promise<Board | null> {
+    const state = await this.read(scope);
+    return state && decodeBoard(scope, state);
   }
 
   async subscribe(scope: string, onChange: () => void) {
@@ -255,7 +266,7 @@ export class Client {
     await this.send(scope, encodeDelta(new Uint8Array(), [bytes]), !!current);
     const board = await this.load(scope);
     const post = board?.posts.find((item) => item.id === id);
-    if (!post) throw new Error("Пост не принят: тред переполнен или картинка удалена модератором");
+    if (!post) throw new Error("Пост не принят: тред переполнен либо модератор удалил такой же текст или картинку");
     return post;
   }
 }

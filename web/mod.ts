@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { blake3 } from "@noble/hashes/blake3.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import type { Moderation } from "./src/proto.ts";
 
@@ -15,7 +14,8 @@ npm run mod -- create
 npm run mod -- panel
 npm run mod -- rm b <номер треда>
 npm run mod -- rm b/<номер треда> <номер ответа>
-npm run mod -- cutoff b <дата, например 2027-01-31>`;
+npm run mod -- cutoff b <дата, например 2027-01-31>
+npm run mod -- carry`;
 
 const [command, target, value] = process.argv.slice(2);
 
@@ -33,13 +33,13 @@ if (command === "init") {
   process.exit();
 }
 
-if (!["create", "panel"].includes(command) && (!["rm", "cutoff"].includes(command) || !target || !value)) {
+if (!["create", "panel", "carry"].includes(command) && (!["rm", "cutoff"].includes(command) || !target || !value)) {
   console.error(USAGE);
   process.exit(1);
 }
 
 const { BOARDS } = await import("./src/boards.ts");
-const { Client, encodeDelta, encodeModeration, threadScope } = await import("./src/proto.ts");
+const { banHashes, Client, encodeDelta, encodeModeration, threadScope } = await import("./src/proto.ts");
 const secretKey = hexToBytes(readFileSync(KEY_FILE, "utf8").trim());
 const client = new Client(readFileSync(join(import.meta.dirname, "src", "contract.wasm")));
 let connection: Promise<void> | null = null;
@@ -82,6 +82,25 @@ async function moderate(scope: string, change: (current: Moderation) => Partial<
   return `Постов было ${posts.length}, стало ${after.posts.length}.`;
 }
 
+if (command === "carry") {
+  const { connectOld, readOld } = await import("./old.ts");
+  await Promise.all([connect(), connectOld()]);
+  const carry = async (scope: string) => {
+    const { moderation: old, posts } = await readOld(scope);
+    const { moderation } = await loadScope(scope);
+    const removed = old.removed.filter((hash) => !moderation.removed.includes(hash));
+    if (removed.length || old.cutoff > moderation.cutoff) {
+      const cutoff = old.cutoff > moderation.cutoff ? old.cutoff : moderation.cutoff;
+      await moderate(scope, (current) => ({ cutoff, removed: [...current.removed, ...removed] }));
+      console.log(`${scope}: перенесено удалений ${removed.length}`);
+    }
+    return posts;
+  };
+  for (const { id } of BOARDS) for (const op of await carry(id)) await carry(threadScope(id, op.id));
+  console.log("Готово.");
+  process.exit();
+}
+
 if (command === "panel") {
   const { startPanel } = await import("./panel.ts");
   startPanel({
@@ -98,8 +117,7 @@ if (command === "panel") {
   let result: string;
   if (command === "rm") {
     const post = findPost((await loadScope(scope)).posts, value);
-    const hashes = [post.id, ...post.images.map((image) => bytesToHex(blake3(image)))];
-    result = await moderate(scope, ({ removed }) => ({ removed: [...removed, ...hashes] }));
+    result = await moderate(scope, ({ removed }) => ({ removed: [...removed, ...banHashes(post)] }));
   } else {
     const time = Date.parse(value);
     if (Number.isNaN(time)) throw new Error("Не понимаю дату");

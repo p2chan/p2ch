@@ -31,6 +31,7 @@ struct Entry<'a> {
 
 struct Fields<'a> {
     time: u64,
+    text: &'a [u8],
     images: Vec<&'a [u8]>,
 }
 
@@ -116,11 +117,11 @@ fn post_fields(post: &[u8]) -> Option<Fields<'_>> {
         && !(text.is_empty() && images.is_empty())
         && std::str::from_utf8(subject).is_ok()
         && std::str::from_utf8(text).is_ok();
-    sane.then_some(Fields { time, images })
+    sane.then_some(Fields { time, text, images })
 }
 
 fn moderation_message(params: &[u8], body: &[u8]) -> Vec<u8> {
-    [b"p2ch:mod:".as_slice(), blake3::hash(params).as_bytes(), body].concat()
+    [b"p2ch:mod2:".as_slice(), blake3::hash(params).as_bytes(), body].concat()
 }
 
 fn moderation_valid(params: &[u8], moderation: &[u8]) -> bool {
@@ -194,15 +195,13 @@ impl<'a> Board<'a> {
         let mut queue: Vec<(Id, Id)> = self.posts.iter().map(|(id, entry)| (entry.rank, *id)).collect();
         queue.sort_unstable();
         let mut keep = |id: &Id, post: &[u8]| {
-            let Some(Fields { time, images }) = post_fields(post) else {
+            let Some(Fields { time, text, images }) = post_fields(post) else {
                 return false;
             };
+            let banned = |bytes: &[u8]| removed.contains(blake3::hash(bytes).as_bytes().as_slice());
             let allowed = time >= cutoff
-                && !removed.contains(id.as_slice())
                 && (removed.is_empty()
-                    || !images
-                        .iter()
-                        .any(|image| removed.contains(blake3::hash(image).as_bytes().as_slice())));
+                    || !(removed.contains(id.as_slice()) || banned(text) || images.iter().any(|image| banned(image))));
             let slots = if images.is_empty() { &mut text_slots } else { &mut image_slots };
             if !allowed || *slots == 0 {
                 return false;

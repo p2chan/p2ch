@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { BOARDS } from "./src/boards.ts";
-import { threadScope } from "./src/proto.ts";
+import { banHashes, threadScope } from "./src/proto.ts";
 import type { Board, Moderation, Post } from "./src/proto.ts";
 
 const PORT = 7520;
@@ -116,7 +116,7 @@ export function startPanel({ nodePort, seenFile, connect, load, moderate }: Pane
     for (const { board, opId, isOp, post } of targets) {
       if (!isOp && closed.has(opId)) continue;
       const scope = isOp ? board : threadScope(board, opId);
-      bans.set(scope, [...(bans.get(scope) || hashes), post.id]);
+      bans.set(scope, [...(bans.get(scope) || hashes), ...banHashes(post)]);
     }
     if (isEverywhere) for (const { id: board } of BOARDS) if (!bans.has(board)) bans.set(board, hashes);
     for (const [scope, banned] of bans) await moderate(scope, ({ removed }) => ({ removed: [...removed, ...banned] }));
