@@ -1,0 +1,55 @@
+#watch-window {
+  position: fixed;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: 5;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--window-shadow);
+  font-size: 0.9rem;
+  box-sizing: border-box;
+}
+#watch-window[open] {
+  width: min(21rem, 100% - 1.2rem);
+}
+#watch-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.5em 0.8em;
+  cursor: pointer;
+  color: var(--watch-heading);
+  font-weight: bold;
+}
+#watch-count::after {
+  content: "▴";
+}
+#watch-window[open] #watch-count::after {
+  content: "▾";
+}
+#watch-list {
+  background: var(--background);
+  border-block: 1px solid var(--border);
+  padding: 0.6em 0.8em;
+  overflow-wrap: anywhere;
+  max-height: 45dvh;
+  overflow: auto;
+}
+#watch-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+#watch-list > div + div {
+  margin-top: 0.4em;
+}
+#watch-list button {
+  cursor: pointer;
+}
+#watch-window label {
+  display: block;
+  padding: 0.5em;
+}

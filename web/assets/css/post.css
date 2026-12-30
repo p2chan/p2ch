@@ -1,0 +1,68 @@
+#posts {
+  overflow-x: clip;
+}
+.reflink,
+.ordinal,
+.power,
+.weak,
+.filesize {
+  font-size: 0.8em;
+}
+.reflink,
+.ordinal,
+.power {
+  font-weight: bold;
+}
+.power {
+  color: var(--title);
+}
+.weak {
+  color: var(--error);
+}
+.post.target {
+  background: var(--target);
+  border: 2px dashed var(--target-border);
+}
+.reflink {
+  color: inherit;
+  text-decoration: none;
+}
+.ordinal,
+.quote {
+  color: var(--quote);
+}
+.get {
+  background: var(--rainbow);
+  background-clip: text;
+  color: transparent;
+}
+.filesize,
+.thumbnailmsg,
+.omitted {
+  color: var(--muted);
+}
+.reply .filesize {
+  margin-left: 20px;
+}
+.thumbnailmsg {
+  font-size: 0.6em;
+}
+.file-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.thumb[aria-expanded="true"] img {
+  max-width: 100%;
+  max-height: none;
+}
+.omitted {
+  display: block;
+}
+.post.reply-to-me {
+  border-left: 3px solid var(--link);
+  padding-left: 6px;
+}

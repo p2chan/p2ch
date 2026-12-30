@@ -1,0 +1,45 @@
+.adminbar {
+  float: right;
+  clear: both;
+  font-size: 0.8em;
+}
+.adminbar a {
+  font-weight: bold;
+}
+#pages table {
+  border: 1px outset var(--edge);
+  border-spacing: 2px;
+}
+#pages td {
+  padding: 1px 4px;
+  border: 1px inset var(--edge);
+}
+.footer {
+  clear: both;
+  padding-bottom: 3rem;
+  margin: 2em 0 0;
+  font: 12px serif;
+  text-align: center;
+}
+
+.topbar,
+.settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem 1rem;
+}
+.topbar {
+  margin-bottom: 0.5em;
+}
+.settings {
+  font-size: 0.8em;
+  gap: 0.4em 0.8em;
+}
+.settings label {
+  white-space: nowrap;
+}
+.settings :is(button, select) {
+  font: inherit;
+}

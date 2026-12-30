@@ -4,11 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Пидвач</title>
-    <link rel="stylesheet" href="/src/style.css" />
-    <link rel="stylesheet" href="/src/slot.css" />
+    <link rel="stylesheet" href="/assets/css/site.css" />
   </head>
   <body>
-    <nav class="adminbar" aria-label="Доски"></nav>
+    <div class="topbar">
+      <nav class="adminbar" aria-label="Доски"></nav>
+      <div class="settings">
+        <label
+          >Тема
+          <select id="theme">
+            <option value="classic">Классика</option>
+            <option value="dark">Тёмная</option>
+            <option value="retro">Ретро</option>
+          </select></label
+        >
+        <label
+          >Автообновление
+          <select id="update-period" aria-label="Автообновление">
+            <option value="0">Выкл.</option>
+            <option value="15">15 с</option>
+            <option value="30" selected>30 с</option>
+            <option value="60">1 мин</option>
+            <option value="120">2 мин</option>
+          </select></label
+        >
+        <button id="refresh" type="button">Обновить</button>
+      </div>
+    </div>
     <header>
       <h1 class="logo">Пидвач</h1>
       <p class="slogan">No servers. No masters. Only anons.</p>
@@ -16,24 +38,54 @@
     <hr />
     <section id="home" hidden>
       <div class="banner">
-        <h1><img src="/src/logo.webp" width="1069" height="341" loading="lazy" alt="Пидвач, p2ch: российская анонимная имиджборда, олдфажный двач 2007. No servers. No masters. Only anons." /></h1>
+        <h1>
+          <img
+            src="/assets/logo.webp"
+            width="1069"
+            height="341"
+            loading="lazy"
+            alt="Пидвач, p2ch: российская анонимная имиджборда, олдфажный двач 2007. No servers. No masters. Only anons."
+          />
+        </h1>
         <button id="retro" type="button" aria-label="Back to 2007"></button>
       </div>
-      <p>Пидвач — это имиджборда, где можно общаться быстро и свободно, где любая точка зрения имеет право на жизнь. Здесь нет регистрации, и подписываться не нужно, хотя это не избавляет вас от необходимости вести себя по-человечески.</p>
-      <p>Центрального сервера тоже нет: доски и треды хранят и раздают компьютеры участников сети Freenet.</p>
+      <p>
+        Пидвач — это имиджборда, где можно общаться быстро и свободно, где любая
+        точка зрения имеет право на жизнь. Здесь нет регистрации, и
+        подписываться не нужно, хотя это не избавляет вас от необходимости вести
+        себя по-человечески.
+      </p>
+      <p>
+        Центрального сервера тоже нет: доски и треды хранят и раздают компьютеры
+        участников сети Freenet.
+      </p>
       <p>Все доски, кроме /b/реда, имеют свою тематику:</p>
       <ul id="boards"></ul>
-      <p>Словом, всё, что относится к теме доски и не нарушает закон, здесь разрешено. Незаконное удаляется.</p>
-      <p><span class="quote">&gt;а это анонимно?</span><br />Имени и почты никто не спросит, но Freenet не скрывает ваш IP. Помните об этом.</p>
+      <p>
+        Словом, всё, что относится к теме доски и не нарушает закон, здесь
+        разрешено. Незаконное удаляется.
+      </p>
+      <p>
+        <span class="quote">&gt;а это анонимно?</span><br />Имени и почты никто
+        не спросит, но Freenet не скрывает ваш IP. Помните об этом.
+      </p>
       <p><span class="get">No servers. No masters. Only anons.</span></p>
     </section>
+    <details id="watch-window">
+      <summary id="watch-count">Слежка</summary>
+      <div id="watch-list"></div>
+      <label><input id="notify" type="checkbox" /> Уведомления</label>
+    </details>
     <div id="reply-mode" hidden>
       [<a id="back" href="#/b" data-freenet-no-intercept="true">Назад</a>]
       <h2 class="theader">Ответ</h2>
     </div>
     <section id="gate" hidden>
       <h2 class="theader">Только для взрослых</h2>
-      <p>На этой доске могут быть материалы для взрослых. Заходите, только если вам есть 18 лет.</p>
+      <p>
+        На этой доске могут быть материалы для взрослых. Заходите, только если
+        вам есть 18 лет.
+      </p>
       <button id="adult" type="button">Мне есть 18, войти</button>
       <p>[<a href="#/b" data-freenet-no-intercept="true">Уйти в /b/</a>]</p>
     </section>
@@ -42,31 +94,68 @@
         <tbody>
           <tr>
             <td class="postblock"><label for="subject">Тема</label></td>
-            <td><input id="subject" name="subject" size="35" maxlength="100" autocomplete="off" /> <button id="submit">Отправить</button></td>
+            <td>
+              <input
+                id="subject"
+                name="subject"
+                size="35"
+                maxlength="100"
+                autocomplete="off"
+              />
+              <button id="submit">Отправить</button>
+            </td>
           </tr>
           <tr>
             <td class="postblock"><label for="text">Комментарий</label></td>
-            <td><textarea id="text" name="text" cols="60" rows="6" maxlength="4000"></textarea></td>
+            <td>
+              <textarea
+                id="text"
+                name="text"
+                cols="60"
+                rows="6"
+                maxlength="4000"
+              ></textarea>
+            </td>
           </tr>
           <tr>
             <td class="postblock"><label for="images">Файл</label></td>
-            <td><input id="images" name="images" type="file" accept="image/*" multiple /></td>
+            <td>
+              <input
+                id="images"
+                name="images"
+                type="file"
+                accept="image/*"
+                multiple
+              />
+            </td>
           </tr>
           <tr id="sage-row" hidden>
             <td class="postblock">Sage</td>
-            <td><label><input type="checkbox" name="sage" /> не поднимать тред</label></td>
+            <td>
+              <label
+                ><input type="checkbox" name="sage" /> не поднимать тред</label
+              >
+            </td>
           </tr>
           <tr>
             <td class="postblock">Перейти к</td>
             <td>
-              <label><input type="radio" name="goto" value="board" /> доске</label>
-              <label><input type="radio" name="goto" value="thread" checked /> треду</label>
+              <label
+                ><input type="radio" name="goto" value="board" /> доске</label
+              >
+              <label
+                ><input type="radio" name="goto" value="thread" checked />
+                треду</label
+              >
             </td>
           </tr>
           <tr>
             <td colspan="2">
               <ul class="rules">
-                <li>До 4 картинок на пост. Они будут сжаты до 200 килобайт на всех.</li>
+                <li>
+                  Ctrl+V — вставить картинку, Ctrl+Enter — отправить. До 4
+                  картинок на пост. Они будут сжаты до 200 килобайт на всех.
+                </li>
                 <li>От GIF останется только первый кадр.</li>
                 <li>Регистрации нет, но Freenet не скрывает ваш IP.</li>
               </ul>
@@ -80,7 +169,11 @@
     <main id="posts"></main>
     <nav id="pages" aria-label="Страницы"></nav>
     <nav class="adminbar" aria-label="Доски"></nav>
-    <p class="footer">- p2ch + <a href="https://freenet.org/" target="_blank" rel="noopener">freenet</a> -</p>
+    <p class="footer">
+      - p2ch +
+      <a href="https://freenet.org/" target="_blank" rel="noopener">freenet</a>
+      -
+    </p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
