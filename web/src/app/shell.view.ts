@@ -11,6 +11,8 @@ export class ShellView {
   private readonly back = document.querySelector<HTMLAnchorElement>("#back")!;
   private readonly logo = document.querySelector<HTMLElement>(".logo")!;
   private readonly header = document.querySelector<HTMLElement>("header")!;
+  private readonly crumbs =
+    document.querySelector<HTMLElement>("#crumbs span")!;
   private readonly home = document.querySelector<HTMLElement>("#home")!;
   private readonly gate = document.querySelector<HTMLElement>("#gate")!;
   public readonly form = document.querySelector<HTMLFormElement>("#form")!;
@@ -120,6 +122,18 @@ export class ShellView {
     const isLocked = !!board.adult && !isAdult;
     this.logo.textContent = isHome ? "Пидвач" : `Пидвач — ${board.title}`;
     this.back.href = Routes.boardHash();
+    const place = threadNo
+      ? link(Routes.boardHash(), board.id)
+      : element("span", "", board.id);
+    place.title = board.title;
+    this.crumbs.replaceChildren(
+      link("#/", "Пидвач"),
+      " » ",
+      place,
+      ...(threadNo
+        ? [element("span", "sage", " / "), `Тред #${threadNo}`]
+        : []),
+    );
     this.header.hidden = isHome;
     this.home.hidden = !isHome;
     this.gate.hidden = !isLocked;

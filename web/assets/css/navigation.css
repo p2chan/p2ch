@@ -43,3 +43,32 @@
 .settings :is(button, select) {
   font: inherit;
 }
+
+#crumbs {
+  display: flex;
+  align-items: flex-end;
+  margin: 0.5em 0 1em;
+  border-bottom: 2px dashed var(--divider);
+}
+#crumbs img {
+  flex: none;
+  margin-right: -46px;
+}
+#crumbs > span {
+  position: relative;
+  padding-bottom: 0.6em;
+  word-spacing: 0.25em;
+}
+#crumbs a:not(:hover) {
+  color: inherit;
+}
+header:not([hidden]) + hr {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  #crumbs > span {
+    font-size: 0.9em;
+    word-spacing: 0;
+  }
+}
