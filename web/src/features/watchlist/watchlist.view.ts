@@ -48,7 +48,7 @@ export class WatchListView {
       { signal },
     );
     try {
-      this.interval.value = localStorage.getItem("p2ch:interval") || "30";
+      this.interval.value = localStorage.getItem("p2ch:interval") || "0";
     } catch {}
     this.interval.addEventListener(
       "change",
