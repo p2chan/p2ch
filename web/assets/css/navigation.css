@@ -52,15 +52,23 @@
 }
 #crumbs img {
   flex: none;
-  margin-right: -46px;
+  margin-right: 6px;
 }
 #crumbs > span {
-  position: relative;
-  padding-bottom: 0.6em;
-  word-spacing: 0.25em;
+  padding-bottom: 0.3em;
 }
 #crumbs a:not(:hover) {
   color: inherit;
+}
+#crumbs i {
+  display: inline-block;
+  width: 1.05em;
+  height: 1em;
+  vertical-align: -0.15em;
+  background: url("../crumbs.webp") 0 0 / 200% 100%;
+}
+#crumbs i ~ i {
+  background-position-x: 100%;
 }
 header:not([hidden]) + hr {
   display: none;
@@ -69,6 +77,5 @@ header:not([hidden]) + hr {
 @media (max-width: 600px) {
   #crumbs > span {
     font-size: 0.9em;
-    word-spacing: 0;
   }
 }

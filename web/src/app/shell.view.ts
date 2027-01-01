@@ -128,10 +128,12 @@ export class ShellView {
     place.title = board.title;
     this.crumbs.replaceChildren(
       link("#/", "Пидвач"),
-      " » ",
+      " ",
+      element("i"),
+      " ",
       place,
       ...(threadNo
-        ? [element("span", "sage", " / "), `Тред #${threadNo}`]
+        ? [" ", element("i"), ` Тред #${threadNo}`]
         : []),
     );
     this.header.hidden = isHome;
