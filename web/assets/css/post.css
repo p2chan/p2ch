@@ -55,12 +55,22 @@
   text-decoration: underline;
   cursor: pointer;
 }
+.thread-control {
+  white-space: nowrap;
+}
+.toggle-thread {
+  padding: 0 0.3em;
+}
+.toggle-thread[aria-expanded="false"] svg {
+  transform: scaleY(-1);
+}
 .thumb[aria-expanded="true"] img {
   max-width: 100%;
   max-height: none;
 }
 .omitted {
   display: block;
+  overflow-wrap: anywhere;
 }
 .post.reply-to-me {
   border-left: 3px solid var(--link);
