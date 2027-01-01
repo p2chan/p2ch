@@ -1,5 +1,6 @@
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { BoardCodec, type Post } from "../../proto.ts";
+import { POW_BITS } from "../../core/protocol/model.ts";
 import type { MiningView } from "./ui/mining.view.ts";
 import type { MiningSession } from "./engine/mining.service.ts";
 import type { Sample } from "./engine/mining.model.ts";
@@ -73,8 +74,8 @@ export class MiningPresenter {
     this.view.destroy();
   }
 
-  /** Сравнивает результат с последним известным рекордом и отправляет только улучшение. */
-  private async finish(best: Uint8Array, like: Uint8Array) {
+  /** Сравнивает результат с последним известным рекордом и отправляет только улучшение. Удача показывает, во сколько раз хеш лучше среднего для этого числа попыток. */
+  private async finish(best: Uint8Array, like: Uint8Array, attempts: number) {
     this.releaseWorker();
     this.view.showHash(best, best);
     const power = BoardCodec.rankPower(best);
@@ -88,7 +89,7 @@ export class MiningPresenter {
       const liked = await this.send(like);
       if (this.destroyed) return;
       this.update(liked);
-      this.view.showWin(power);
+      this.view.showWin(power, (power * 2 ** POW_BITS) / attempts);
     } catch (error) {
       if (!this.destroyed) this.view.showFail(errorText(error));
     } finally {
@@ -117,7 +118,7 @@ export class MiningPresenter {
         const now = performance.now();
         const elapsed = now - startTime;
         if (elapsed >= DURATION) {
-          void this.finish(best, like);
+          void this.finish(best, like, attempts);
           return;
         }
         const rate = attempts / (elapsed * 1000);

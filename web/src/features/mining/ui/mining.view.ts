@@ -7,9 +7,9 @@ import { TEMPLATE } from "./slot.template.ts";
 import { animateRays, animateShake, drawGloom } from "./effects.ts";
 
 const TIERS = [
-  { from: 1000, name: "легендарный" },
-  { from: 250, name: "эпичный" },
-  { from: 50, name: "редкий" },
+  { from: 20, name: "легендарный" },
+  { from: 5, name: "эпичный" },
+  { from: 1, name: "редкий" },
   { from: 0, name: "обычный" },
 ];
 
@@ -150,9 +150,9 @@ export class MiningView {
     this.go.textContent = "Ещё раз";
   }
 
-  /** Выбирает уровень награды, реплику и оформление по подтверждённому множителю. */
-  public showWin(power: number) {
-    const tier = TIERS.find(({ from }) => power >= from)!;
+  /** Выбирает уровень награды, реплику и оформление по удаче, чтобы шансы не зависели от скорости устройства. */
+  public showWin(power: number, luck: number) {
+    const tier = TIERS.find(({ from }) => luck >= from)!;
     const isLegendary = tier === TIERS[0];
     this.celebrate(isLegendary);
     this.say.textContent = Dialogue.pick(isLegendary ? "legendary" : "win");
