@@ -1,0 +1,25 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191c20;
+  --text: #ddd;
+  --surface: #272b31;
+  --border: #464c54;
+  --divider: #464c54;
+  --edge: #747e8b;
+  --link: #ffad65;
+  --link-hover: #9cf;
+  --heading: #9cf;
+  --title: #9cf;
+  --muted: #bbb;
+  --error: #ff8787;
+  --quote: #acd679;
+  --target: #463428;
+  --target-border: #ffad65;
+  --watch-heading: #ffad65;
+  --timer: #ddd;
+  --window-shadow: 0 2px 12px #0008;
+}
+
+:root[data-theme="dark"] .slot {
+  --slot-gloom: #ddd;
+}

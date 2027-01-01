@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light;
+  --background: #eee;
+  --text: #333;
+  --surface: #ddd;
+  --border: #ccc;
+  --divider: #bbb;
+  --edge: #999;
+  --link: #f60;
+  --link-hover: #06f;
+  --heading: #26a;
+  --title: #024;
+  --muted: #666;
+  --error: #cc1105;
+  --quote: #792;
+  --target: #eedacb;
+  --target-border: #e60;
+  --watch-heading: #b40;
+  --timer: #555;
+
+  --font: "Trebuchet MS", Trebuchet, Tahoma, serif;
+  --radius: 5px;
+  --window-shadow: 0 2px 10px #0002;
+  --highlight: #fff3;
+  --shade: #0003;
+  --rainbow: linear-gradient(90deg, #d00, #c50, #870, #080, #06c, #70c);
+}
+
+.slot {
+  --slot-ink: #4a130b;
+  --slot-cream: #fff3d9;
+  --slot-gloom: #222;
+  --slot-cabinet: #f08b45;
+  --slot-shine: #fbbd80;
+  --slot-bottom: #cf5f22;
+  --slot-side: #dd6f2c;
+  --slot-reel-shadow: #e3c9a0;
+  --slot-digit: #755443;
+  --slot-win: #76c043;
+  --slot-win-shadow: #58992c;
+  --slot-win-digit: #0c2a03;
+  --slot-marker: #b3261c;
+  --slot-lit: #ffd23c;
+  --slot-dim: #8f5a2c;
+  --slot-handle-base: #a8481c;
+  --slot-handle: #e9dccb;
+  --slot-knob: #d3271c;
+  --slot-gleam: #ffb3a6;
+  --slot-ray-red: #e00;
+  --slot-ray-orange: #f70;
+  --slot-ray-yellow: #fc0;
+  --slot-ray-green: #0a0;
+  --slot-ray-blue: #08f;
+  --slot-ray-purple: #70c;
+}

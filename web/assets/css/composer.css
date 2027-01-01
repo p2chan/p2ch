@@ -1,0 +1,36 @@
+.postarea table {
+  margin: 0 auto;
+}
+.postblock {
+  color: var(--title);
+  font-weight: bold;
+}
+.postarea input,
+.postarea textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.rules {
+  margin: 0;
+  padding-left: 40px;
+}
+
+.attachments button {
+  margin-top: 4px;
+  cursor: pointer;
+}
+.attachments img {
+  width: 68px;
+  height: 48px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+@media (max-width: 600px) {
+  .postarea table,
+  .postarea tbody,
+  .postarea tr,
+  .postarea td {
+    display: block;
+  }
+}
